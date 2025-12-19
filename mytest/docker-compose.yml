@@ -1,0 +1,67 @@
+version: "3.8"
+
+networks:
+  bench-net:
+    driver: bridge
+
+services:
+  zookeeper:
+    image: bitnami/zookeeper:3.8
+    container_name: bench-zookeeper
+    restart: unless-stopped
+    environment:
+      - ALLOW_ANONYMOUS_LOGIN=yes
+    ports:
+      - "2181:2181"
+    networks:
+      - bench-net
+
+  kafka:
+    image: bitnami/kafka:3.6
+    container_name: bench-kafka
+    restart: unless-stopped
+    depends_on:
+      - zookeeper
+    environment:
+      - KAFKA_CFG_ZOOKEEPER_CONNECT=zookeeper:2181
+      - KAFKA_CFG_LISTENERS=PLAINTEXT://:9092,PLAINTEXT_HOST://:29092
+      - KAFKA_CFG_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,PLAINTEXT_HOST://localhost:29092
+      - KAFKA_CFG_LISTENER_SECURITY_PROTOCOL_MAP=PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      - KAFKA_CFG_AUTO_CREATE_TOPICS_ENABLE=true
+      - ALLOW_PLAINTEXT_LISTENER=yes
+    ports:
+      - "9092:9092"     # 容器内服务口，容器互联使用 kafka:9092
+      - "29092:29092"   # 宿主机访问口，宿主使用 localhost:29092
+    networks:
+      - bench-net
+
+  producer:
+    image: python:3.10-slim
+    container_name: bench-producer
+    working_dir: /app
+    command: ["sleep", "infinity"]  # 通过 docker compose run 调用
+    volumes:
+      - ./:/app
+    networks:
+      - bench-net
+
+  pathway:
+    image: pathwaycom/pathway:latest
+    container_name: bench-pathway
+    working_dir: /app
+    command: ["sleep", "infinity"]  # 通过 docker compose run 调用
+    volumes:
+      - ./:/app
+    networks:
+      - bench-net
+
+  collector:
+    image: python:3.10-slim
+    container_name: bench-collector
+    working_dir: /app
+    command: ["sleep", "infinity"]  # 通过 docker compose run 调用
+    volumes:
+      - ./:/app
+    networks:
+      - bench-net
+
